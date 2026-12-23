@@ -10,17 +10,28 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
+	"strings"
 )
 
 const (
 	userAgent string = "Godoy Go SDK"
-	//apiURL   string = "https://api.godoypovina.com.ar"
-	//apiURL string = "http://localhost:5000"
-	// apiURL   string = "http://192.168.1.238:5005"
-	apiURL   string = "http://godoy-api:80"
-	version  string = "v1"
-	mimeJSON string = "application/json"
+	// defaultAPIURL is the production API, used when apiURLEnv is not set.
+	defaultAPIURL string = "http://godoy-api:80"
+	// apiURLEnv is the environment variable that overrides defaultAPIURL.
+	apiURLEnv string = "GODOY_API_URL"
+	version   string = "v1"
+	mimeJSON  string = "application/json"
 )
+
+// apiURL returns the base URL of the API. The environment is read on every call
+// and not at package init, so values loaded in main (e.g. from a .env) apply.
+func apiURL() string {
+	if u := strings.TrimSpace(os.Getenv(apiURLEnv)); u != "" {
+		return u
+	}
+	return defaultAPIURL
+}
 
 // Godoy is the implementation to consume Godoy API services
 type Godoy struct {
@@ -128,7 +139,7 @@ func (g *Godoy) newRequest(method string, uri string, body io.Reader) (*http.Req
 
 func (g *Godoy) doRequest(method string, resource string, params url.Values, body io.Reader, dest interface{}) error {
 	//Build resource URL
-	u, err := url.ParseRequestURI(apiURL)
+	u, err := url.ParseRequestURI(apiURL())
 	if err != nil {
 		return err
 	}
